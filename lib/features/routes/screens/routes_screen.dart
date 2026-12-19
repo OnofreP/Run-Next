@@ -1,4 +1,5 @@
-import '../../../core/services/native_service.dart';
+import '../services/route_metrics_service.dart';
+import '../widgets/route_preview.dart';
 
 import 'dart:async';
 
@@ -19,6 +20,13 @@ class RoutesScreen extends StatefulWidget {
 
 class _RoutesScreenState extends State<RoutesScreen> {
   final _service = RouteService();
+  final _metrics = RouteMetricsService();
+
+  List<Map<String, Object?>> _points = [];
+  double _positive = 0;
+  double _negative = 0;
+  int _checkpointCount = 0;
+
   final _name = TextEditingController();
   final _watch = Stopwatch();
 
@@ -72,7 +80,6 @@ class _RoutesScreenState extends State<RoutesScreen> {
 
     try {
       await _service.checkPermissions();
-      await NativeService.keepScreenOn(true);
 
       if (!mounted) return;
 
@@ -89,6 +96,11 @@ class _RoutesScreenState extends State<RoutesScreen> {
 
       setState(() {
         _routeId = id;
+        _points = [];
+        _positive = 0;
+        _negative = 0;
+        _checkpointCount = 0;
+
         _distance = 0;
         _position = null;
       });
@@ -99,9 +111,16 @@ class _RoutesScreenState extends State<RoutesScreen> {
 
       _subscription =
           Geolocator.getPositionStream(
-            locationSettings: const LocationSettings(
+            locationSettings: AndroidSettings(
               accuracy: LocationAccuracy.high,
               distanceFilter: 3,
+              intervalDuration: const Duration(seconds: 2),
+              foregroundNotificationConfig: const ForegroundNotificationConfig(
+                notificationTitle: 'Run Next GPS activo',
+                notificationText: 'Registrando recorrido',
+                enableWakeLock: true,
+                setOngoing: true,
+              ),
             ),
           ).listen(
             (position) {
@@ -110,9 +129,16 @@ class _RoutesScreenState extends State<RoutesScreen> {
                 try {
                   final distance = await _service.savePoint(id, position);
 
+                  final points = await _service.getPoints(id);
+                  final elevation = RouteMetricsService.elevation(points);
+
                   if (mounted) {
                     setState(() {
+                      _points = points;
+                      _positive = elevation.$1;
+                      _negative = elevation.$2;
                       _position = position;
+
                       _distance = distance;
                     });
                   }
@@ -126,9 +152,6 @@ class _RoutesScreenState extends State<RoutesScreen> {
             },
           );
     } catch (error) {
-      if (_routeId == null) {
-        await NativeService.keepScreenOn(false).catchError((Object _) {});
-      }
       _message(error.toString());
     } finally {
       if (mounted) {
@@ -150,7 +173,6 @@ class _RoutesScreenState extends State<RoutesScreen> {
 
       await _pending;
       _watch.stop();
-      await NativeService.keepScreenOn(false);
 
       await _service.finishRoute(id);
 
@@ -161,6 +183,42 @@ class _RoutesScreenState extends State<RoutesScreen> {
       await _load();
 
       _message('Recorrido guardado correctamente');
+    } catch (error) {
+      _message(error.toString());
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
+  }
+
+  Future<void> _markCheckpoint() async {
+    final id = _routeId;
+    final position = _position;
+
+    if (id == null || position == null || _busy) {
+      _message('Esperando ubicacion GPS');
+      return;
+    }
+
+    setState(() => _busy = true);
+
+    try {
+      await _metrics.addCheckpoint(
+        routeId: id,
+        position: position,
+        distance: _distance,
+      );
+
+      final checkpoints = await _metrics.getCheckpoints(id);
+
+      if (!mounted) return;
+
+      setState(() {
+        _checkpointCount = checkpoints.length;
+      });
+
+      _message('Checkpoint $_checkpointCount guardado');
     } catch (error) {
       _message(error.toString());
     } finally {
@@ -183,7 +241,6 @@ class _RoutesScreenState extends State<RoutesScreen> {
   }
 
   Future<void> _closeRecording() async {
-    await NativeService.keepScreenOn(false).catchError((Object _) {});
     await _subscription?.cancel();
     await _pending;
 
@@ -289,6 +346,34 @@ class _RoutesScreenState extends State<RoutesScreen> {
           ],
         ),
         const SizedBox(height: 16),
+
+        RoutePreview(points: _points),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: _metric(
+                'Desnivel positivo',
+                '+${_positive.toStringAsFixed(0)} m',
+              ),
+            ),
+            Expanded(
+              child: _metric(
+                'Desnivel negativo',
+                '-${_negative.toStringAsFixed(0)} m',
+              ),
+            ),
+          ],
+        ),
+        if (recording) ...[
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: _busy ? null : _markCheckpoint,
+            icon: const Icon(Icons.flag),
+            label: Text('MARCAR CHECKPOINT ($_checkpointCount)'),
+          ),
+          const SizedBox(height: 12),
+        ],
         if (recording)
           FilledButton.icon(
             onPressed: _busy ? null : _stop,

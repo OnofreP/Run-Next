@@ -16,11 +16,16 @@ class AppDatabase {
 
     return openDatabase(
       join(directory, 'run_next.db'),
-      version: 1,
+      version: 2,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
       onCreate: _createTables,
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await _createRouteCheckpoints(db);
+        }
+      },
     );
   }
 
@@ -129,5 +134,24 @@ class AppDatabase {
     ''');
 
     await batch.commit(noResult: true);
+    await _createRouteCheckpoints(db);
+  }
+
+  Future<void> _createRouteCheckpoints(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS route_checkpoints (
+        id TEXT PRIMARY KEY,
+        route_id TEXT NOT NULL,
+        name TEXT NOT NULL,
+        latitude REAL NOT NULL,
+        longitude REAL NOT NULL,
+        altitude REAL,
+        accuracy REAL,
+        distance_m REAL NOT NULL,
+        recorded_at INTEGER NOT NULL,
+        FOREIGN KEY(route_id)
+          REFERENCES routes(id) ON DELETE CASCADE
+      )
+    ''');
   }
 }
