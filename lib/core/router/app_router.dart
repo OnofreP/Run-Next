@@ -1,3 +1,4 @@
+import '../../features/routes/screens/routes_screen.dart';
 import '../../features/timing/screens/timing_screen.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -17,8 +18,7 @@ final appRouter = GoRouter(
         GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
         GoRoute(
           path: '/routes',
-          builder: (context, state) =>
-              const ModuleScreen(title: 'Recorridos GPS', icon: Icons.route),
+          builder: (context, state) => const RoutesScreen(),
         ),
         GoRoute(
           path: '/timing',
