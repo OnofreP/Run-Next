@@ -133,6 +133,33 @@ class RouteService {
     );
   }
 
+  // Recuperamos recorridos interrumpidos al cerrar la app.
+  Future<void> recoverInterruptedRoutes() async {
+    final db = await AppDatabase.instance.database;
+
+    await db.rawUpdate('''
+      UPDATE routes
+      SET
+        status = 'finished',
+        finished_at = COALESCE(
+          (SELECT MAX(recorded_at)
+           FROM route_points
+           WHERE route_id = routes.id),
+          started_at
+        ),
+        duration_ms = MAX(
+          0,
+          COALESCE(
+            (SELECT MAX(recorded_at)
+             FROM route_points
+             WHERE route_id = routes.id),
+            started_at
+          ) - started_at
+        )
+      WHERE status = 'recording'
+    ''');
+  }
+
   Future<List<Map<String, Object?>>> getRoutes() async {
     final db = await AppDatabase.instance.database;
 

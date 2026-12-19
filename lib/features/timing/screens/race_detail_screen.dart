@@ -1,3 +1,5 @@
+import 'results_screen.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -258,7 +260,25 @@ class _RaceDetailScreenState extends State<RaceDetailScreen> {
         .length;
 
     return Scaffold(
-      appBar: AppBar(title: Text(race['name'] as String)),
+      appBar: AppBar(
+        title: Text(race['name'] as String),
+        actions: [
+          IconButton(
+            tooltip: 'Clasificacion general',
+            icon: const Icon(Icons.emoji_events),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ResultsScreen(
+                    raceId: widget.raceId,
+                    raceName: race['name'] as String,
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

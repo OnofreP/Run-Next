@@ -1,3 +1,4 @@
+import '../../features/history/history_screen.dart';
 import '../../features/routes/screens/routes_screen.dart';
 import '../../features/timing/screens/timing_screen.dart';
 
@@ -30,8 +31,7 @@ final appRouter = GoRouter(
         ),
         GoRoute(
           path: '/history',
-          builder: (context, state) =>
-              const ModuleScreen(title: 'Historial', icon: Icons.history),
+          builder: (context, state) => const HistoryScreen(),
         ),
         GoRoute(
           path: '/settings',
