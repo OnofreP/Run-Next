@@ -1,3 +1,5 @@
+import '../services/running_stats.dart';
+import '../widgets/elevation_profile.dart';
 import '../services/route_metrics_service.dart';
 import '../widgets/route_preview.dart';
 
@@ -348,6 +350,30 @@ class _RoutesScreenState extends State<RoutesScreen> {
         const SizedBox(height: 16),
 
         RoutePreview(points: _points),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: _metric(
+                'Ritmo promedio',
+                '${RunningStats.pace(_distance, _watch.elapsedMilliseconds)} /km',
+              ),
+            ),
+            Expanded(
+              child: _metric(
+                'Vel. promedio',
+                '${RunningStats.averageSpeed(_distance, _watch.elapsedMilliseconds).toStringAsFixed(1)} km/h',
+              ),
+            ),
+          ],
+        ),
+        _metric(
+          'Velocidad maxima GPS',
+          '${RunningStats.maxSpeed(_points).toStringAsFixed(1)} km/h',
+        ),
+        const SizedBox(height: 12),
+        ElevationProfile(points: _points),
+
         const SizedBox(height: 12),
         Row(
           children: [

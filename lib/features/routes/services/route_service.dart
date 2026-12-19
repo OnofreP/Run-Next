@@ -197,6 +197,13 @@ class RouteService {
       throw StateError('No hay coordenadas para exportar');
     }
 
+    final checkpoints = await db.query(
+      'route_checkpoints',
+      where: 'route_id = ?',
+      whereArgs: [routeId],
+      orderBy: 'recorded_at ASC',
+    );
+
     final builder = XmlBuilder();
 
     builder.processing('xml', 'version="1.0" encoding="UTF-8"');
@@ -208,7 +215,33 @@ class RouteService {
         'creator': 'Run Next',
         'xmlns': 'http://www.topografix.com/GPX/1/1',
       },
+
       nest: () {
+        for (final checkpoint in checkpoints) {
+          builder.element(
+            'wpt',
+            attributes: {
+              'lat': '${checkpoint['latitude']}',
+              'lon': '${checkpoint['longitude']}',
+            },
+            nest: () {
+              if (checkpoint['altitude'] != null) {
+                builder.element('ele', nest: checkpoint['altitude']);
+              }
+
+              builder.element(
+                'time',
+                nest: DateTime.fromMillisecondsSinceEpoch(
+                  checkpoint['recorded_at'] as int,
+                  isUtc: true,
+                ).toIso8601String(),
+              );
+
+              builder.element('name', nest: checkpoint['name']);
+            },
+          );
+        }
+
         builder.element(
           'trk',
           nest: () {
