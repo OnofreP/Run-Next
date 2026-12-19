@@ -1,3 +1,5 @@
+import '../../features/timing/screens/timing_screen.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
@@ -20,17 +22,11 @@ final appRouter = GoRouter(
         ),
         GoRoute(
           path: '/timing',
-          builder: (context, state) => const ModuleScreen(
-            title: 'Cronometraje',
-            icon: Icons.timer_outlined,
-          ),
+          builder: (context, state) => const TimingScreen(),
         ),
         GoRoute(
           path: '/checkpoints',
-          builder: (context, state) => const ModuleScreen(
-            title: 'Checkpoints',
-            icon: Icons.flag_outlined,
-          ),
+          builder: (context, state) => const TimingScreen(),
         ),
         GoRoute(
           path: '/history',
