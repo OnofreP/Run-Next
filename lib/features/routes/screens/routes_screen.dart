@@ -1,3 +1,5 @@
+import 'route_summary_screen.dart';
+import '../../../core/state/recording_state.dart';
 import '../services/running_stats.dart';
 import '../widgets/elevation_profile.dart';
 import '../services/route_metrics_service.dart';
@@ -98,6 +100,7 @@ class _RoutesScreenState extends State<RoutesScreen> {
 
       setState(() {
         _routeId = id;
+        routeRecording.value = true;
         _points = [];
         _positive = 0;
         _negative = 0;
@@ -167,6 +170,28 @@ class _RoutesScreenState extends State<RoutesScreen> {
 
     if (id == null || _busy) return;
 
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Finalizar recorrido'),
+        content: const Text(
+          'Se guardaran las coordenadas y estadisticas registradas.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('CONTINUAR CORRIENDO'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('FINALIZAR'),
+          ),
+        ],
+      ),
+    );
+
+    if (!mounted || confirmed != true || _busy) return;
+
     setState(() => _busy = true);
 
     try {
@@ -181,6 +206,7 @@ class _RoutesScreenState extends State<RoutesScreen> {
       if (!mounted) return;
 
       setState(() => _routeId = null);
+      routeRecording.value = false;
 
       await _load();
 
@@ -255,6 +281,7 @@ class _RoutesScreenState extends State<RoutesScreen> {
 
   @override
   void dispose() {
+    routeRecording.value = false;
     _timer?.cancel();
     _watch.stop();
     unawaited(_closeRecording().catchError((Object _) {}));
@@ -424,6 +451,16 @@ class _RoutesScreenState extends State<RoutesScreen> {
             child: ListTile(
               leading: const Icon(Icons.route),
               title: Text('${route['name']}'),
+              onTap: recording
+                  ? null
+                  : () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => RouteSummaryScreen(route: route),
+                        ),
+                      );
+                    },
+
               subtitle: Text(
                 '${((route['distance_m'] as num) / 1000).toStringAsFixed(3)} km'
                 ' · ${route['status'] == 'finished' ? 'Finalizado' : 'Incompleto'}',

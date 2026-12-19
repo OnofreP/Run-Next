@@ -1,3 +1,4 @@
+import '../state/recording_state.dart';
 import '../../features/history/history_screen.dart';
 import '../../features/routes/screens/routes_screen.dart';
 import '../../features/timing/screens/timing_screen.dart';
@@ -10,6 +11,12 @@ import '../../features/home/home_screen.dart';
 
 final appRouter = GoRouter(
   initialLocation: '/',
+  redirect: (context, state) {
+    if (routeRecording.value && state.uri.path != '/routes') {
+      return '/routes';
+    }
+    return null;
+  },
   routes: [
     ShellRoute(
       builder: (context, state, child) {
@@ -55,46 +62,62 @@ class MainLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     final index = paths.indexOf(location);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text.rich(
-          TextSpan(
-            style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900),
-            children: [
-              TextSpan(text: 'RUN '),
-              TextSpan(
-                text: 'NEXT',
-                style: TextStyle(color: AppTheme.primary),
+    return ValueListenableBuilder<bool>(
+      valueListenable: routeRecording,
+      builder: (context, recording, _) {
+        return PopScope(
+          canPop: !recording,
+          child: Scaffold(
+            appBar: AppBar(
+              title: const Text.rich(
+                TextSpan(
+                  style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900),
+                  children: [
+                    TextSpan(text: 'RUN '),
+                    TextSpan(
+                      text: 'NEXT',
+                      style: TextStyle(color: AppTheme.primary),
+                    ),
+                  ],
+                ),
               ),
-            ],
+              actions: [
+                IconButton(
+                  onPressed: recording ? null : () => context.go('/settings'),
+                  icon: const Icon(Icons.settings_outlined),
+                ),
+              ],
+            ),
+            body: SafeArea(child: child),
+            bottomNavigationBar: recording
+                ? null
+                : NavigationBar(
+                    selectedIndex: index < 0 ? 0 : index,
+                    onDestinationSelected: (value) {
+                      context.go(paths[value]);
+                    },
+                    destinations: const [
+                      NavigationDestination(
+                        icon: Icon(Icons.home_outlined),
+                        label: 'Inicio',
+                      ),
+                      NavigationDestination(
+                        icon: Icon(Icons.route),
+                        label: 'Rutas',
+                      ),
+                      NavigationDestination(
+                        icon: Icon(Icons.timer_outlined),
+                        label: 'Tiempos',
+                      ),
+                      NavigationDestination(
+                        icon: Icon(Icons.history),
+                        label: 'Historial',
+                      ),
+                    ],
+                  ),
           ),
-        ),
-        actions: [
-          IconButton(
-            onPressed: () => context.go('/settings'),
-            icon: const Icon(Icons.settings_outlined),
-          ),
-        ],
-      ),
-      body: SafeArea(child: child),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: index < 0 ? 0 : index,
-        onDestinationSelected: (value) {
-          context.go(paths[value]);
-        },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            label: 'Inicio',
-          ),
-          NavigationDestination(icon: Icon(Icons.route), label: 'Rutas'),
-          NavigationDestination(
-            icon: Icon(Icons.timer_outlined),
-            label: 'Tiempos',
-          ),
-          NavigationDestination(icon: Icon(Icons.history), label: 'Historial'),
-        ],
-      ),
+        );
+      },
     );
   }
 }
