@@ -1,3 +1,5 @@
+import '../services/gps_calibration_service.dart';
+import '../services/gps_signal_monitor.dart';
 import '../services/gps_diagnostics_service.dart';
 import 'route_summary_screen.dart';
 import '../../../core/state/recording_state.dart';
@@ -26,6 +28,11 @@ class RoutesScreen extends StatefulWidget {
 class _RoutesScreenState extends State<RoutesScreen> {
   final _service = RouteService();
   final _diagnostics = GpsDiagnosticsService();
+  final _calibration = GpsCalibrationService();
+  final _signal = GpsSignalMonitor();
+
+  bool _calibrating = false;
+
   int _receivedSamples = 0;
 
   final _metrics = RouteMetricsService();
@@ -91,6 +98,17 @@ class _RoutesScreenState extends State<RoutesScreen> {
 
       if (!mounted) return;
 
+      setState(() => _calibrating = true);
+
+      final initialPosition = await _calibration.calibrate();
+
+      if (!mounted) return;
+
+      setState(() {
+        _calibrating = false;
+        _position = initialPosition;
+      });
+
       final name = _name.text.trim().isEmpty
           ? 'Recorrido ${DateTime.now().toIso8601String()}'
           : _name.text.trim();
@@ -110,9 +128,10 @@ class _RoutesScreenState extends State<RoutesScreen> {
         _negative = 0;
         _checkpointCount = 0;
         _receivedSamples = 0;
+        _signal.reset();
 
         _distance = 0;
-        _position = null;
+        _position = initialPosition;
       });
 
       _watch
@@ -134,7 +153,10 @@ class _RoutesScreenState extends State<RoutesScreen> {
             ),
           ).listen(
             (position) {
-              final receivedAt = DateTime.now().millisecondsSinceEpoch;
+              final received = DateTime.now();
+              final receivedAt = received.millisecondsSinceEpoch;
+
+              _signal.register(received);
 
               // Guardamos los puntos en orden, sin escrituras simultaneas.
               _pending = _pending.then((_) async {
@@ -175,11 +197,16 @@ class _RoutesScreenState extends State<RoutesScreen> {
               _message('Error GPS: $error');
             },
           );
+    } on TimeoutException {
+      _message('GPS sin precision suficiente. Intenta en un espacio abierto.');
     } catch (error) {
       _message(error.toString());
     } finally {
       if (mounted) {
-        setState(() => _busy = false);
+        setState(() {
+          _busy = false;
+          _calibrating = false;
+        });
       }
     }
   }
@@ -311,6 +338,21 @@ class _RoutesScreenState extends State<RoutesScreen> {
   @override
   Widget build(BuildContext context) {
     final recording = _routeId != null;
+    final signal = _signal.status(DateTime.now());
+
+    final signalLabel = switch (signal) {
+      GpsSignal.waiting => 'Esperando GPS',
+      GpsSignal.stable => 'GPS estable',
+      GpsSignal.delayed => 'GPS con retraso',
+      GpsSignal.interrupted => 'GPS interrumpido',
+    };
+
+    final signalColor = switch (signal) {
+      GpsSignal.waiting => Colors.grey,
+      GpsSignal.stable => Colors.green,
+      GpsSignal.delayed => Colors.orange,
+      GpsSignal.interrupted => Colors.red,
+    };
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -338,7 +380,12 @@ class _RoutesScreenState extends State<RoutesScreen> {
           child: Column(
             children: [
               Text(
-                recording ? 'REGISTRANDO GPS' : 'GPS LISTO',
+                _calibrating
+                    ? 'CALIBRANDO GPS'
+                    : recording
+                    ? 'REGISTRANDO GPS'
+                    : 'GPS LISTO',
+
                 style: const TextStyle(
                   color: AppTheme.primary,
                   letterSpacing: 2,
@@ -373,7 +420,7 @@ class _RoutesScreenState extends State<RoutesScreen> {
             Expanded(
               child: _metric(
                 'Velocidad',
-                '${((_position?.speed ?? 0) * 3.6).toStringAsFixed(1)} km/h',
+                '${((recording ? (_position?.speed ?? 0) : 0) * 3.6).toStringAsFixed(1)} km/h',
               ),
             ),
           ],
@@ -401,6 +448,34 @@ class _RoutesScreenState extends State<RoutesScreen> {
             Expanded(child: _metric('Puntos aceptados', '${_points.length}')),
           ],
         ),
+
+        if (_calibrating) const LinearProgressIndicator(),
+
+        if (recording)
+          Card(
+            child: ListTile(
+              leading: Icon(Icons.gps_fixed, color: signalColor),
+              title: Text(signalLabel, style: TextStyle(color: signalColor)),
+              subtitle: Text(
+                'Ultima muestra: ${_signal.secondsWithoutSignal(DateTime.now())} s',
+              ),
+            ),
+          ),
+
+        Row(
+          children: [
+            Expanded(
+              child: _metric('Interrupciones', '${_signal.interruptions}'),
+            ),
+            Expanded(
+              child: _metric(
+                'Mayor intervalo',
+                '${(_signal.maximumGapMs / 1000).toStringAsFixed(1)} s',
+              ),
+            ),
+          ],
+        ),
+
         RoutePreview(points: _points),
         const SizedBox(height: 12),
         Row(
