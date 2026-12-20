@@ -16,7 +16,7 @@ class AppDatabase {
 
     return openDatabase(
       join(directory, 'run_next.db'),
-      version: 2,
+      version: 3,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -24,6 +24,9 @@ class AppDatabase {
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
           await _createRouteCheckpoints(db);
+        }
+        if (oldVersion < 3) {
+          await _createGpsDiagnostics(db);
         }
       },
     );
@@ -135,6 +138,7 @@ class AppDatabase {
 
     await batch.commit(noResult: true);
     await _createRouteCheckpoints(db);
+    await _createGpsDiagnostics(db);
   }
 
   Future<void> _createRouteCheckpoints(Database db) async {
@@ -152,6 +156,31 @@ class AppDatabase {
         FOREIGN KEY(route_id)
           REFERENCES routes(id) ON DELETE CASCADE
       )
+    ''');
+  }
+
+  Future<void> _createGpsDiagnostics(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS gps_diagnostics (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        route_id TEXT NOT NULL,
+        latitude REAL,
+        longitude REAL,
+        altitude REAL,
+        accuracy REAL,
+        speed REAL,
+        recorded_at INTEGER NOT NULL,
+        received_at INTEGER NOT NULL,
+        accepted INTEGER NOT NULL DEFAULT 0,
+        reason TEXT NOT NULL,
+        FOREIGN KEY(route_id)
+          REFERENCES routes(id) ON DELETE CASCADE
+      )
+    ''');
+
+    await db.execute('''
+      CREATE INDEX IF NOT EXISTS idx_gps_diagnostics_route
+      ON gps_diagnostics(route_id, recorded_at)
     ''');
   }
 }

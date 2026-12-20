@@ -1,3 +1,7 @@
+import 'package:share_plus/share_plus.dart';
+
+import '../services/gps_diagnostics_service.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/utils/time_formatter.dart';
@@ -38,7 +42,34 @@ class _RouteSummaryScreenState extends State<RouteSummaryScreen> {
     final duration = (widget.route['duration_ms'] as num).toInt();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Resumen del recorrido')),
+      appBar: AppBar(
+        actions: [
+          IconButton(
+            tooltip: 'Exportar diagnostico GPS',
+            icon: const Icon(Icons.bug_report_outlined),
+            onPressed: () async {
+              try {
+                final file = await GpsDiagnosticsService().exportJson(
+                  widget.route['id'] as String,
+                );
+
+                await SharePlus.instance.share(
+                  ShareParams(
+                    files: [XFile(file.path)],
+                    subject: 'Diagnostico GPS Run Next',
+                  ),
+                );
+              } catch (error) {
+                if (!context.mounted) return;
+
+                ScaffoldMessenger.of(context)
+                    .showSnackBar(SnackBar(content: Text(error.toString())));
+              }
+            },
+          ),
+        ],
+        title: const Text('Resumen del recorrido'),
+      ),
       body: FutureBuilder<List<List<Map<String, Object?>>>>(
         future: _data,
         builder: (context, snapshot) {

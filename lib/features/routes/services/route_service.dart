@@ -44,7 +44,11 @@ class RouteService {
   }
 
   // Guardamos cada coordenada directamente en SQLite.
-  Future<double> savePoint(String routeId, Position position) async {
+  Future<double> savePoint(
+    String routeId,
+    Position position, {
+    int? diagnosticId,
+  }) async {
     final db = await AppDatabase.instance.database;
 
     return db.transaction((txn) async {
@@ -60,8 +64,22 @@ class RouteService {
 
       var distance = (routes.first['distance_m'] as num).toDouble();
 
+      Future<void> resolve(bool accepted, String reason) async {
+        if (diagnosticId == null) return;
+
+        await txn.update(
+          'gps_diagnostics',
+          {'accepted': accepted ? 1 : 0, 'reason': reason},
+          where: 'id = ?',
+          whereArgs: [diagnosticId],
+        );
+      }
+
       // Descartamos coordenadas con poca precision.
-      if (position.accuracy > 25 || position.accuracy <= 0) {
+      if (!position.accuracy.isFinite ||
+          position.accuracy > 25 ||
+          position.accuracy <= 0) {
+        await resolve(false, 'low_accuracy');
         return distance;
       }
 
@@ -78,6 +96,7 @@ class RouteService {
 
         if (position.timestamp.millisecondsSinceEpoch <=
             (last['recorded_at'] as int)) {
+          await resolve(false, 'invalid_timestamp');
           return distance;
         }
 
@@ -88,7 +107,10 @@ class RouteService {
           position.longitude,
         );
 
-        if (meters < 3) return distance;
+        if (meters < 3) {
+          await resolve(false, 'minimum_distance');
+          return distance;
+        }
 
         distance += meters;
       }
@@ -109,6 +131,8 @@ class RouteService {
         where: 'id = ?',
         whereArgs: [routeId],
       );
+
+      await resolve(true, 'accepted');
 
       return distance;
     });

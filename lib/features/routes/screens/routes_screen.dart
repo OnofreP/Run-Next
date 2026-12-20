@@ -1,3 +1,4 @@
+import '../services/gps_diagnostics_service.dart';
 import 'route_summary_screen.dart';
 import '../../../core/state/recording_state.dart';
 import '../services/running_stats.dart';
@@ -24,6 +25,9 @@ class RoutesScreen extends StatefulWidget {
 
 class _RoutesScreenState extends State<RoutesScreen> {
   final _service = RouteService();
+  final _diagnostics = GpsDiagnosticsService();
+  int _receivedSamples = 0;
+
   final _metrics = RouteMetricsService();
 
   List<Map<String, Object?>> _points = [];
@@ -105,6 +109,7 @@ class _RoutesScreenState extends State<RoutesScreen> {
         _positive = 0;
         _negative = 0;
         _checkpointCount = 0;
+        _receivedSamples = 0;
 
         _distance = 0;
         _position = null;
@@ -118,7 +123,7 @@ class _RoutesScreenState extends State<RoutesScreen> {
           Geolocator.getPositionStream(
             locationSettings: AndroidSettings(
               accuracy: LocationAccuracy.high,
-              distanceFilter: 3,
+              distanceFilter: 0,
               intervalDuration: const Duration(seconds: 2),
               foregroundNotificationConfig: const ForegroundNotificationConfig(
                 notificationTitle: 'Run Next GPS activo',
@@ -129,10 +134,22 @@ class _RoutesScreenState extends State<RoutesScreen> {
             ),
           ).listen(
             (position) {
+              final receivedAt = DateTime.now().millisecondsSinceEpoch;
+
               // Guardamos los puntos en orden, sin escrituras simultaneas.
               _pending = _pending.then((_) async {
                 try {
-                  final distance = await _service.savePoint(id, position);
+                  final diagnosticId = await _diagnostics.register(
+                    id,
+                    position,
+                    receivedAt,
+                  );
+
+                  final distance = await _service.savePoint(
+                    id,
+                    position,
+                    diagnosticId: diagnosticId,
+                  );
 
                   final points = await _service.getPoints(id);
                   final elevation = RouteMetricsService.elevation(points);
@@ -140,6 +157,8 @@ class _RoutesScreenState extends State<RoutesScreen> {
                   if (mounted) {
                     setState(() {
                       _points = points;
+                      _receivedSamples++;
+
                       _positive = elevation.$1;
                       _negative = elevation.$2;
                       _position = position;
@@ -376,6 +395,12 @@ class _RoutesScreenState extends State<RoutesScreen> {
         ),
         const SizedBox(height: 16),
 
+        Row(
+          children: [
+            Expanded(child: _metric('Muestras recibidas', '$_receivedSamples')),
+            Expanded(child: _metric('Puntos aceptados', '${_points.length}')),
+          ],
+        ),
         RoutePreview(points: _points),
         const SizedBox(height: 12),
         Row(
