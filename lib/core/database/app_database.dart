@@ -16,7 +16,7 @@ class AppDatabase {
 
     return openDatabase(
       join(directory, 'run_next.db'),
-      version: 3,
+      version: 4,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
@@ -27,6 +27,9 @@ class AppDatabase {
         }
         if (oldVersion < 3) {
           await _createGpsDiagnostics(db);
+        }
+        if (oldVersion < 4) {
+          await _upgradeRaceConfiguration(db);
         }
       },
     );
@@ -139,6 +142,7 @@ class AppDatabase {
     await batch.commit(noResult: true);
     await _createRouteCheckpoints(db);
     await _createGpsDiagnostics(db);
+    await _upgradeRaceConfiguration(db);
   }
 
   Future<void> _createRouteCheckpoints(Database db) async {
@@ -181,6 +185,47 @@ class AppDatabase {
     await db.execute('''
       CREATE INDEX IF NOT EXISTS idx_gps_diagnostics_route
       ON gps_diagnostics(route_id, recorded_at)
+    ''');
+  }
+
+  Future<void> _upgradeRaceConfiguration(Database db) async {
+    await db.execute('ALTER TABLE races ADD COLUMN scheduled_at INTEGER');
+
+    await db.execute(
+      'ALTER TABLE races ADD COLUMN route_id TEXT REFERENCES routes(id) ON DELETE SET NULL',
+    );
+
+    await db.execute('ALTER TABLE checkpoints ADD COLUMN latitude REAL');
+
+    await db.execute('ALTER TABLE checkpoints ADD COLUMN longitude REAL');
+
+    await db.execute('ALTER TABLE checkpoints ADD COLUMN distance_m REAL');
+
+    await db.execute('''
+      CREATE TABLE race_categories (
+        id TEXT PRIMARY KEY,
+        race_id TEXT NOT NULL,
+        name TEXT NOT NULL COLLATE NOCASE,
+        UNIQUE(race_id, name),
+        FOREIGN KEY(race_id)
+          REFERENCES races(id) ON DELETE CASCADE
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE race_category_ranges (
+        id TEXT PRIMARY KEY,
+        category_id TEXT NOT NULL,
+        bib_from INTEGER NOT NULL CHECK(bib_from > 0),
+        bib_to INTEGER NOT NULL CHECK(bib_to >= bib_from),
+        FOREIGN KEY(category_id)
+          REFERENCES race_categories(id) ON DELETE CASCADE
+      )
+    ''');
+
+    await db.execute('''
+      CREATE INDEX idx_race_category_ranges
+      ON race_category_ranges(category_id, bib_from, bib_to)
     ''');
   }
 }

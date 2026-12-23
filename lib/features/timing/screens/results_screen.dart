@@ -104,10 +104,9 @@ class _ResultsScreenState extends State<ResultsScreen> {
                       foregroundColor: i < 3 ? Colors.black : Colors.white,
                       child: Text('${i + 1}'),
                     ),
-                    title: Text('${ranking[i]['name']}'),
+                    title: Text("Dorsal ${ranking[i]['bib']}"),
                     subtitle: Text(
-                      'Dorsal ${ranking[i]['bib']}'
-                      ' · ${ranking[i]['category'] ?? ''}',
+                      '${ranking[i]['category'] ?? 'Sin categoria'}',
                     ),
                     trailing: Text(
                       TimeFormatter.format(ranking[i]['elapsed_ms'] as int),

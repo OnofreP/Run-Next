@@ -1,3 +1,5 @@
+import 'category_service.dart';
+
 import 'package:uuid/uuid.dart';
 
 import '../../../core/database/app_database.dart';
@@ -116,12 +118,16 @@ class RaceService {
   }
 
   // Registramos el paso sin depender de internet.
+
   Future<void> recordPass({
     required String raceId,
     required String bib,
     required String checkpointId,
   }) async {
     final now = DateTime.now().millisecondsSinceEpoch;
+    final number = CategoryService.parseBib(bib);
+    final normalizedBib = number.toString();
+
     final db = await AppDatabase.instance.database;
 
     await db.transaction((txn) async {
@@ -133,16 +139,6 @@ class RaceService {
 
       if (races.isEmpty) {
         throw StateError('La carrera no esta activa');
-      }
-
-      final runners = await txn.query(
-        'runners',
-        where: 'race_id = ? AND bib = ?',
-        whereArgs: [raceId, bib.trim()],
-      );
-
-      if (runners.isEmpty) {
-        throw StateError('Dorsal no encontrado');
       }
 
       final checkpoints = await txn.query(
@@ -162,9 +158,56 @@ class RaceService {
         throw StateError('Error en el reloj del dispositivo');
       }
 
+      final category = await CategoryService.resolveCategory(
+        txn,
+        raceId,
+        number,
+      );
+
+      final runners = await txn.query(
+        'runners',
+        where: 'race_id = ? AND bib = ?',
+        whereArgs: [raceId, normalizedBib],
+      );
+
+      final String runnerId;
+
+      if (runners.isEmpty) {
+        runnerId = _uuid.v4();
+
+        await txn.insert('runners', {
+          'id': runnerId,
+          'race_id': raceId,
+          'bib': normalizedBib,
+          'name': '',
+          'category': category,
+        });
+      } else {
+        runnerId = runners.first['id'] as String;
+
+        await txn.update(
+          'runners',
+          {'category': category ?? runners.first['category']},
+          where: 'id = ?',
+          whereArgs: [runnerId],
+        );
+      }
+
+      final existing = await txn.query(
+        'timing_records',
+        where: 'runner_id = ? AND checkpoint_id = ?',
+        whereArgs: [runnerId, checkpointId],
+      );
+
+      if (existing.isNotEmpty) {
+        throw StateError(
+          'El dorsal $normalizedBib ya paso por este checkpoint',
+        );
+      }
+
       await txn.insert('timing_records', {
         'id': _uuid.v4(),
-        'runner_id': runners.first['id'],
+        'runner_id': runnerId,
         'checkpoint_id': checkpointId,
         'recorded_at': now,
         'elapsed_ms': elapsed,

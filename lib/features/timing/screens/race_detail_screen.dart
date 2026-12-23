@@ -1,3 +1,4 @@
+import 'categories_screen.dart';
 import 'results_screen.dart';
 
 import 'dart:async';
@@ -115,77 +116,14 @@ class _RaceDetailScreenState extends State<RaceDetailScreen> {
     return end - start;
   }
 
-  Future<void> _registerRunner() async {
-    final bib = TextEditingController();
-    final name = TextEditingController();
-    final category = TextEditingController();
-
-    final result = await showDialog<(String, String, String)>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('Registrar corredor'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: bib,
-                  decoration: const InputDecoration(labelText: 'Dorsal'),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: name,
-                  decoration: const InputDecoration(
-                    labelText: 'Nombre completo',
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: category,
-                  decoration: const InputDecoration(labelText: 'Categoria'),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (bib.text.trim().isEmpty || name.text.trim().isEmpty) {
-                  return;
-                }
-
-                Navigator.pop(dialogContext, (
-                  bib.text.trim(),
-                  name.text.trim(),
-                  category.text.trim(),
-                ));
-              },
-              child: const Text('Guardar'),
-            ),
-          ],
-        );
-      },
+  Future<void> _configureCategories() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CategoriesScreen(raceId: widget.raceId),
+      ),
     );
 
-    bib.dispose();
-    name.dispose();
-    category.dispose();
-
-    if (result == null || !mounted) return;
-
-    await _execute(() async {
-      await _service.registerRunner(
-        raceId: widget.raceId,
-        bib: result.$1,
-        name: result.$2,
-        category: result.$3,
-      );
-    });
+    if (mounted) await _load();
   }
 
   Future<void> _recordPass() async {
@@ -341,11 +279,12 @@ class _RaceDetailScreenState extends State<RaceDetailScreen> {
             ],
           ),
           const SizedBox(height: 20),
-          if (status != 'finished')
+
+          if (pending)
             OutlinedButton.icon(
-              onPressed: _busy ? null : _registerRunner,
-              icon: const Icon(Icons.person_add),
-              label: const Text('Registrar corredor'),
+              onPressed: _busy ? null : _configureCategories,
+              icon: const Icon(Icons.groups),
+              label: const Text('Configurar categorias'),
             ),
           if (active) ...[
             const SizedBox(height: 20),
@@ -373,7 +312,7 @@ class _RaceDetailScreenState extends State<RaceDetailScreen> {
             TextField(
               controller: _bibController,
               enabled: !_busy,
-              keyboardType: TextInputType.text,
+              keyboardType: TextInputType.number,
               decoration: const InputDecoration(
                 labelText: 'Numero de dorsal',
                 prefixIcon: Icon(Icons.numbers),
@@ -398,8 +337,10 @@ class _RaceDetailScreenState extends State<RaceDetailScreen> {
             Card(
               child: ListTile(
                 leading: CircleAvatar(child: Text('${result['bib']}')),
-                title: Text('${result['name']}'),
-                subtitle: Text('${result['checkpoint']}'),
+                title: Text("Dorsal ${result['bib']}"),
+                subtitle: Text(
+                  "${result['checkpoint']} - ${result['category'] ?? 'Sin categoria'}",
+                ),
                 trailing: Text(
                   TimeFormatter.format(result['elapsed_ms'] as int),
                 ),
