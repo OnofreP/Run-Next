@@ -3,6 +3,9 @@ from app.models.race import Race
 from app.models.route import Route
 from app.models.route_point import RoutePoint
 from app.models.checkpoint import Checkpoint
+from app.models.category import Category
+from app.models.category_range import CategoryRange
+from app.models.runner import Runner
 
 
 __all__ = [
@@ -11,4 +14,7 @@ __all__ = [
     "Route",
     "RoutePoint",
     "Checkpoint",
+    "Category",
+    "CategoryRange",
+    "Runner",
 ]
