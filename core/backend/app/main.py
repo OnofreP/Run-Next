@@ -1,3 +1,4 @@
+from app.api.v1.router import api_router
 from fastapi import FastAPI, HTTPException
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
@@ -62,3 +63,6 @@ def database_health():
             status_code=503,
             detail="Base de datos no disponible",
         )
+
+
+app.include_router(api_router)
