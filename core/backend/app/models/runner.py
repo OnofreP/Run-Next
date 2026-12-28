@@ -25,6 +25,12 @@ class Runner(Base):
     __table_args__ = (
         UniqueConstraint(
             "race_id",
+            "id",
+            "bib",
+            name="uq_runners_capture_identity",
+        ),
+        UniqueConstraint(
+            "race_id",
             "bib",
             name="uq_runners_race_bib",
         ),

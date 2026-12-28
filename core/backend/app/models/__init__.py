@@ -10,6 +10,10 @@ from app.models.device import Device
 from app.models.device_assignment import DeviceAssignment
 
 
+from app.models.passage_event import PassageEvent
+from app.models.passage_correction import PassageCorrection
+
+
 __all__ = [
     "Event",
     "Race",
@@ -21,4 +25,6 @@ __all__ = [
     "Runner",
     "Device",
     "DeviceAssignment",
+    "PassageEvent",
+    "PassageCorrection",
 ]
