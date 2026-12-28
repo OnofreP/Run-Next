@@ -1,17 +1,35 @@
-# run_next
+# Run Next
 
-A new Flutter project.
+Plataforma distribuida de cronometraje deportivo,
+registro de recorridos GPS y administracion de carreras.
 
-## Getting Started
+## Componentes
 
-This project is a starting point for a Flutter application.
+- Mobile: registro GPS y checkpoints manuales.
+- Core: nucleo central de operaciones.
+- Relay: intermediario de sincronizacion remota.
+- Station: captura de video y reconocimiento de dorsales.
+- Shared: contratos y protocolos de comunicacion.
+- Infrastructure: configuracion y despliegue.
+- Docs: documentacion tecnica.
 
-A few resources to get you started if this is your first Flutter project:
+## Arquitectura
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+El nucleo central funciona desde una computadora local.
+Los dispositivos registran informacion sin depender de
+una conexion permanente a internet.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+El servidor Relay permite sincronizar los registros
+cuando los dispositivos recuperan conectividad.
+
+## Tecnologias
+
+- Flutter y Kotlin.
+- Python y FastAPI.
+- PostgreSQL y SQLite.
+- React y TypeScript.
+- OpenCV y FFmpeg.
+
+## Estado
+
+Proyecto en desarrollo.
