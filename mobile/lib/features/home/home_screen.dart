@@ -31,7 +31,9 @@ class HomeScreen extends StatelessWidget {
             children: [
               Icon(Icons.storage, color: AppTheme.primary),
               SizedBox(width: 12),
-              Expanded(child: Text('Operación local · Sin servidor')),
+              Expanded(
+                child: Text('Operación local · Sincronización con núcleo'),
+              ),
             ],
           ),
         ),
@@ -59,7 +61,7 @@ class HomeScreen extends StatelessWidget {
           context,
           Icons.flag_outlined,
           'Checkpoints',
-          'Control de paso de corredores',
+          'Núcleo y registro de pasos offline',
           '/checkpoints',
         ),
         _module(

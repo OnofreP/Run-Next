@@ -1,3 +1,4 @@
+import '../../features/field/field_screen.dart';
 import '../state/recording_state.dart';
 import '../../features/history/history_screen.dart';
 import '../../features/routes/screens/routes_screen.dart';
@@ -34,7 +35,7 @@ final appRouter = GoRouter(
         ),
         GoRoute(
           path: '/checkpoints',
-          builder: (context, state) => const TimingScreen(),
+          builder: (context, state) => const FieldScreen(),
         ),
         GoRoute(
           path: '/history',

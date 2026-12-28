@@ -1,3 +1,4 @@
+import '../../field/field_sync.dart';
 import '../services/gps_calibration_service.dart';
 import '../services/gps_signal_monitor.dart';
 import '../services/gps_diagnostics_service.dart';
@@ -257,6 +258,12 @@ class _RoutesScreenState extends State<RoutesScreen> {
       await _load();
 
       _message('Recorrido guardado correctamente');
+      try {
+        final queued = await FieldSync.instance.queueRoute(id);
+        if (queued) _message('GPS guardado en la cola de sincronizacion');
+      } catch (error) {
+        _message('GPS guardado localmente. Cola: $error');
+      }
     } catch (error) {
       _message(error.toString());
     } finally {

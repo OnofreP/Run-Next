@@ -1,3 +1,4 @@
+import 'features/field/field_sync.dart';
 import 'features/routes/services/route_service.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +11,8 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await RouteService().recoverInterruptedRoutes();
+
+  FieldSync.instance.start();
 
   runApp(const ProviderScope(child: RunNextApp()));
 }
