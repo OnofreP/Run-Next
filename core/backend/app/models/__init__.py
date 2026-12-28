@@ -6,6 +6,8 @@ from app.models.checkpoint import Checkpoint
 from app.models.category import Category
 from app.models.category_range import CategoryRange
 from app.models.runner import Runner
+from app.models.device import Device
+from app.models.device_assignment import DeviceAssignment
 
 
 __all__ = [
@@ -17,4 +19,6 @@ __all__ = [
     "Category",
     "CategoryRange",
     "Runner",
+    "Device",
+    "DeviceAssignment",
 ]

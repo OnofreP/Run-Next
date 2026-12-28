@@ -27,6 +27,11 @@ class Checkpoint(Base):
     __table_args__ = (
         UniqueConstraint(
             "race_id",
+            "id",
+            name="uq_checkpoints_race_id",
+        ),
+        UniqueConstraint(
+            "race_id",
             "position",
             name="uq_checkpoints_race_position",
         ),
