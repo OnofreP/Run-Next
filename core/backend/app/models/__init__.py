@@ -14,6 +14,9 @@ from app.models.passage_event import PassageEvent
 from app.models.passage_correction import PassageCorrection
 
 
+from app.models.sync_receipt import SyncReceipt
+
+
 __all__ = [
     "Event",
     "Race",
@@ -27,4 +30,5 @@ __all__ = [
     "DeviceAssignment",
     "PassageEvent",
     "PassageCorrection",
+    "SyncReceipt",
 ]

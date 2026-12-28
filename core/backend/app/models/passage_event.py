@@ -25,6 +25,11 @@ class PassageEvent(Base):
     __tablename__ = "passage_events"
 
     __table_args__ = (
+        UniqueConstraint(
+            "device_id",
+            "id",
+            name="uq_passages_device_id",
+        ),
         CheckConstraint(
             "(monotonic_ms IS NULL) = "
             "(clock_session_id IS NULL)",
