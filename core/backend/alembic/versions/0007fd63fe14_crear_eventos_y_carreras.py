@@ -1,7 +1,7 @@
 """Crear eventos y carreras
 
 Revision ID: 0007fd63fe14
-Revises: 
+Revises:
 Create Date: 2026-12-28 11:51:30.813690
 
 """

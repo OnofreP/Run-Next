@@ -75,6 +75,13 @@ class Race(Base):
         index=True,
     )
 
+    route_id: Mapped[UUID | None] = mapped_column(
+        Uuid,
+        ForeignKey("routes.id", name="fk_races_route_id_routes", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+    )
+
     name: Mapped[str] = mapped_column(
         String(150),
         nullable=False,
