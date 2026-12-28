@@ -36,5 +36,3 @@ def db():
 
     finally:
         engine.dispose()
-
-
