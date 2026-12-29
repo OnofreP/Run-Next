@@ -28,6 +28,18 @@ class MainActivity : FlutterActivity() {
                     result.success(SystemClock.elapsedRealtime())
                 }
 
+                "getStationIdentity" -> {
+                    try {
+                        result.success(StationIdentity.loadOrCreate(this))
+                    } catch (_: Exception) {
+                        result.error(
+                            "STATION_IDENTITY_ERROR",
+                            "No se pudo abrir la identidad. Conserva los datos de Run Next.",
+                            null
+                        )
+                    }
+                }
+
                 "keepScreenOn" -> {
                     val enabled = call.argument<Boolean>("enabled") ?: false
 

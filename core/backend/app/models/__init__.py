@@ -17,6 +17,10 @@ from app.models.passage_correction import PassageCorrection
 from app.models.sync_receipt import SyncReceipt
 
 
+from app.models.station_installation import StationInstallation
+from app.models.station_pairing_code import StationPairingCode
+
+
 __all__ = [
     "Event",
     "Race",
@@ -31,4 +35,6 @@ __all__ = [
     "PassageEvent",
     "PassageCorrection",
     "SyncReceipt",
+    "StationInstallation",
+    "StationPairingCode",
 ]

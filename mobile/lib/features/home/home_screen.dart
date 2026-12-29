@@ -60,8 +60,15 @@ class HomeScreen extends StatelessWidget {
         _module(
           context,
           Icons.flag_outlined,
-          'Checkpoints',
-          'Núcleo y registro de pasos offline',
+          'Estaciones y dorsales',
+          'Vinculación y captura manual offline',
+          '/stations',
+        ),
+        _module(
+          context,
+          Icons.flag_outlined,
+          'Prueba de campo anterior',
+          'Recorridos y registros de la prueba 001',
           '/checkpoints',
         ),
         _module(
